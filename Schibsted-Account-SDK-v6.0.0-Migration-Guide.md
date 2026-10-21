@@ -10,9 +10,6 @@ included.
 The goal is to give browser applications one clear integration point and reduce the public API to
 the parts actively supported by the SDK.
 
-The background and the decisions behind these changes are described in
-[**SCH-ADR-012 Standardised Building Block interfaces for Web**](https://docs.google.com/document/d/1WR4xgRpWMgd3JXClTYKmrwsa3ZrUVABO7-4NYVxaLs0).
-
 ## What you need to do
 
 ### Site developers
@@ -21,7 +18,6 @@ The background and the decisions behind these changes are described in
 - Note that v5 is effectively deprecated. Libraries your site depends on (e.g. Advertory,
   Sourcepoint, video players) should be upgraded to support v6. If a dependency is not ready yet,
   use the temporary compatibility layer described below while migrating your own code to Account.
-- Use the [AI migration skill](#ai-migration-skill) in Claude Code to help migrate your site from v5 to v6.
 
 ### Library developers
 
@@ -29,13 +25,11 @@ If your library depends on `@schibsted/account-sdk-browser`, update it so sites 
 on the temporary compatibility layer. Choose one of the following:
 
 - Upgrade your library to support both v5 (`Identity`) and v6 (`Account`) APIs in parallel. The two
-  are runtime-compatible, so this can ship as a non-breaking release. See
-  [this example PR](https://schibsted.ghe.com/ads/inv-lib-advertory/pull/1897) for reference.
+  are runtime-compatible, so this can ship as a non-breaking release.
 - Or make a breaking-change release of your library that supports only v6.
 
 > Integrating by reading an expected `window.Identity`, `window.SPiD_Identity`, or similar global is
-> no longer recommended. See [TYPEDOC Docs](./TYPEDOC.md#using-the-sdk-instance) for the supported
-> alternatives.
+> no longer recommended.
 
 ## Temporary backward compatibility
 
@@ -154,8 +148,6 @@ import { getAccountSdk } from '@schibsted/account-sdk-browser';
 
 const account = await getAccountSdk();
 ```
-
-See [TYPEDOC Docs](./TYPEDOC.md#using-the-sdk-instance) for more information.
 
 `getAccountSdk()` returns the existing instance or waits for initialization. It rejects if the SDK
 is not initialized within four seconds.
@@ -288,15 +280,6 @@ compatibility with existing integrations and should not be used in new code.
 | `simplifiedLoginOpened` | the simplified login widget opens |
 | `simplifiedLoginCancelled` | the simplified login widget closes |
 
-The `loginRequested`, `logoutRequested`, and `sessionUpdated` events provide their data in
-`event.detail`:
-
-```ts
-account.on('loginRequested', (event) => {
-    console.log(event.detail.url, event.detail.method);
-});
-```
-
 Subscriptions now use native event listeners instead of `tiny-emitter`:
 
 - `off(event, listener)` requires the same function reference passed to `on()`. The v5
@@ -305,6 +288,15 @@ Subscriptions now use native event listeners instead of `tiny-emitter`:
   `bind(context)` and keep the resulting function reference for `off()`.
 - `once()` is no longer available. For a one-time subscription, call `off(event, listener)` at the
   start of the listener.
+
+The `loginRequested`, `logoutRequested`, and `sessionUpdated` events provide their data in
+`event.detail`:
+
+```ts
+account.on('loginRequested', (event) => {
+    console.log(event.detail.url, event.detail.method);
+});
+```
 
 The v5 `login` and `logout` events were tied to session data updates made by `hasSession()`. They
 have no same-named replacement in v6. The v6 `loginRequested` and `logoutRequested` events mean
@@ -334,9 +326,6 @@ provide their own synchronous `getConsents` reader when calling `createAccountSd
 If you already configured a custom reader or `refreshLoginLinks` in v5, carry those settings
 over to your Account configuration. Use `getConsents: () => null` to forward no consents.
 
-See [Forward consents to Account](./TYPEDOC.md#forward-consents-to-account) for setup examples
-and login link refresh behavior.
-
 ## 10. Generate login state in the Account configuration
 
 `createAccountSdk()` requires a `generateState` function. The SDK calls it with the configured
@@ -354,25 +343,3 @@ explicit `state`. It must synchronously return a non-empty string.
 ```
 
 Passing `state` explicitly is still supported and overrides `generateState` for that call.
-
-See [Handling `state`](./TYPEDOC.md#handling-state) for the recommended CSRF token pattern.
-
-## AI migration skill
-
-The [migrate-account-sdk-v6 skill](https://schibsted.ghe.com/feeds/claude-plugin/tree/main/plugins/schibsted-dev-toolkit/skills/migrate-account-sdk-v6)
-helps migrate repositories from Account SDK v5 to v6. It is included in the
-`schibsted-dev-toolkit` plugin for Claude Code.
-
-Install or update the toolkit:
-
-```bash
-claude-litellm --install-dev-toolkit
-```
-
-Start a new Claude Code session in the repository you want to migrate, then run:
-
-```text
-/schibsted-dev-toolkit:migrate-account-sdk-v6
-```
-
-The skill reviews your integration, suggests a migration plan, and helps you apply the changes.
