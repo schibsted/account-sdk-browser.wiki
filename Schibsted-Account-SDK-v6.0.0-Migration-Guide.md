@@ -1,5 +1,3 @@
-# Schibsted Account SDK v6.0.0 Migration Guide
-
 ## Overview
 
 Version 6 replaces the separate `Identity` and `Monetization` APIs with one `Account` API. Most
